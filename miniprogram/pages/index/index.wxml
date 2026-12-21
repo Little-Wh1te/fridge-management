@@ -1,0 +1,565 @@
+<view class="app">
+  <view class="header-area" style="padding-top: {{statusBarHeight}}px;">
+    <view class="nav-row" style="height: {{navBarHeight}}px;">
+      <view class="round-btn" id="btnSettings" bindtap="openSettings" hover-class="pressed">
+        <image class="ico" src="/assets/icons/gear.png" mode="aspectFit" />
+      </view>
+    </view>
+    <view class="title-row">
+      <text class="large-title">{{tabTitle}}</text>
+      <view class="title-actions">
+        <view class="round-btn" id="btnAdd" bindtap="onHeaderAdd" hover-class="pressed">
+          <image class="ico" src="/assets/icons/plus.png" mode="aspectFit" />
+        </view>
+        <view class="round-btn" id="btnSort" bindtap="openSort" hover-class="pressed">
+          <image class="ico" src="/assets/icons/sort.png" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+    <view class="subtitle-row">
+      <text class="subtitle">{{subtitleMain}}</text>
+      <text wx:if="{{subtitleUrgent > 0}}" class="subtitle-urgent"> · {{subtitleUrgent}} 种该优先吃</text>
+    </view>
+  </view>
+
+  <scroll-view class="list-scroll" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="{{scrollAnchor}}" scroll-with-animation="{{false}}">
+    <view class="list-content">
+      <view id="list-top"></view>
+      <view class="list-head">
+        <text class="sort-summary">{{sortSummary}}</text>
+        <view class="head-actions">
+          <view wx:if="{{showPriorityLink}}" class="link" id="priorityLink" bindtap="openPriority" hover-class="pressed">
+            <image class="link-ico" src="/assets/icons/sparkles-blue.png" mode="aspectFit" />
+            <text>优先级</text>
+          </view>
+          <view wx:if="{{showSelectAll}}" class="link" id="selectAll" bindtap="onSelectAll" hover-class="pressed">
+            <text>{{allSelected ? '取消全选' : '全选'}}</text>
+          </view>
+          <view wx:if="{{showAddLink}}" class="link" bindtap="onHeaderAdd" hover-class="pressed">
+            <text>添加</text>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{showCoach}}" class="coach">
+        <image class="coach-ico" src="/assets/icons/swipe-gray.png" mode="aspectFit" />
+        <text class="coach-text">向左滑动一行，可标记「吃掉了 / 丢掉了」</text>
+        <view class="coach-x" bindtap="dismissCoach" hover-class="pressed">
+          <image class="coach-x-ico" src="/assets/icons/close-gray.png" mode="aspectFit" />
+        </view>
+      </view>
+
+      <block wx:if="{{tab === 'condiment'}}">
+        <block wx:if="{{condiments.length}}">
+          <view class="card">
+            <view class="cond-row" wx:for="{{condiments}}" wx:key="id" data-id="{{item.id}}" bindtap="onCondimentTap" hover-class="cond-hover">
+              <view class="cond-avatar"><text>{{item.avatar}}</text></view>
+              <text class="cond-name">{{item.name}}</text>
+              <image class="chev" src="/assets/icons/chevron-gray.png" mode="aspectFit" />
+            </view>
+          </view>
+          <view class="list-foot">点击调料可重命名或删除</view>
+        </block>
+        <view wx:else class="empty">
+          <image class="empty-ico" src="{{emptyIcon}}" mode="aspectFit" />
+          <text class="empty-title">{{emptyTitle}}</text>
+          <text class="empty-sub">{{emptySub}}</text>
+          <view class="primary-btn empty-btn" bindtap="onHeaderAdd" hover-class="pressed">{{emptyAction}}</view>
+        </view>
+      </block>
+
+      <block wx:else>
+        <block wx:if="{{groups.length}}">
+          <block wx:for="{{groups}}" wx:key="key" wx:for-item="group">
+            <view wx:if="{{group.title}}" class="group-head">
+              <text class="group-emoji">{{group.emoji}}</text>
+              <text class="group-title">{{group.title}}</text>
+              <text class="group-count">{{group.count}} 种</text>
+            </view>
+            <view class="card">
+              <food-row wx:for="{{group.items}}" wx:for-item="row" wx:key="id" item="{{row}}" version="{{rowVersion}}" active-id="{{activeSwipeId}}" bind:open="onRowOpen" bind:close="onRowClose" bind:edit="onRowEdit" bind:toggle="onRowToggle" bind:delete="onRowDelete"></food-row>
+            </view>
+          </block>
+          <view class="list-foot">徽章颜色越红越该先吃 · 点击一行可修改存放位置与时间</view>
+        </block>
+        <view wx:else class="empty">
+          <image class="empty-ico" src="{{emptyIcon}}" mode="aspectFit" />
+          <text class="empty-title">{{emptyTitle}}</text>
+          <text class="empty-sub">{{emptySub}}</text>
+          <view class="primary-btn empty-btn" bindtap="onHeaderAdd" hover-class="pressed">{{emptyAction}}</view>
+        </view>
+      </block>
+    </view>
+  </scroll-view>
+
+  <view class="tabbar">
+    <view class="tab {{tab === 'food' ? 'active' : ''}}" data-tab="food" bindtap="switchTab">
+      <image class="tab-ico" src="{{tab === 'food' ? '/assets/icons/fridge-on.png' : '/assets/icons/fridge-off.png'}}" mode="aspectFit" />
+      <text>食材</text>
+    </view>
+    <view class="tab {{tab === 'ready' ? 'active' : ''}}" data-tab="ready" bindtap="switchTab">
+      <image class="tab-ico" src="{{tab === 'ready' ? '/assets/icons/cookie-on.png' : '/assets/icons/cookie-off.png'}}" mode="aspectFit" />
+      <text>即食</text>
+    </view>
+    <view class="tab {{tab === 'condiment' ? 'active' : ''}}" data-tab="condiment" bindtap="switchTab">
+      <image class="tab-ico" src="{{tab === 'condiment' ? '/assets/icons/bottle-on.png' : '/assets/icons/bottle-off.png'}}" mode="aspectFit" />
+      <text>调料</text>
+    </view>
+  </view>
+
+  <view wx:if="{{tab !== 'condiment' && fabCount > 0}}" class="fab" id="fab" bindtap="openCook" hover-class="fab-press">
+    <image class="fab-ico" src="/assets/icons/sparkles-white.png" mode="aspectFit" />
+    <text>帮我做菜</text>
+    <view class="fab-badge"><text>{{fabCount > 99 ? '99+' : fabCount}}</text></view>
+  </view>
+
+  <view wx:if="{{undo}}" class="undo-toast">
+    <text class="undo-text">{{undo.message}}</text>
+    <view class="undo-action" bindtap="undoDelete" hover-class="pressed">撤销</view>
+    <text class="undo-x" bindtap="clearUndo">×</text>
+  </view>
+</view>
+
+<page-container show="{{sheetVisible}}" position="bottom" round="{{true}}" overlay="{{true}}" duration="{{280}}" close-on-slide-down="{{true}}" bind:clickoverlay="closeSheet" bind:beforeleave="closeSheet" bind:afterleave="onSheetAfterLeave">
+  <block wx:if="{{sheet === 'add'}}">
+  <view class="sheet add-sheet">
+    <view class="sheet-head">
+      <view class="sheet-cancel" bindtap="closeSheet" data-sheet="add">取消</view>
+      <text class="sheet-title">添加食物</text>
+      <view class="sheet-done" id="addSubmit" bindtap="submitAdd">添加</view>
+    </view>
+    <scroll-view class="sheet-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <text class="section-label">添加到哪里</text>
+      <view class="type-grid">
+        <view wx:for="{{tabs}}" wx:key="key" class="type-card {{add.type === item.key ? 'on' : ''}}" data-type="{{item.key}}" bindtap="onAddTypeTap" hover-class="pressed">
+          <image class="type-ico" src="{{add.type === item.key ? item.iconOn : item.iconOff}}" mode="aspectFit" />
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+
+      <block wx:if="{{add.type === 'condiment'}}">
+        <view class="field">
+          <text class="field-label">调料名称</text>
+          <input class="input" id="addName" placeholder="例如：生抽" maxlength="20" value="{{add.name}}" bindinput="onAddNameInput" confirm-type="done" />
+        </view>
+        <text class="fineprint">调料只记录名称，添加后会直接出现在「调料」页。</text>
+      </block>
+
+      <block wx:else>
+        <view class="field">
+          <text class="field-label">名称</text>
+          <view class="input-row">
+            <input class="input" id="addName" placeholder="{{add.type === 'food' ? '例如：西兰花' : '例如：蓝莓'}}" maxlength="20" value="{{add.name}}" bindinput="onAddNameInput" confirm-type="done" />
+            <view class="ai-btn {{add.filling || add.recognizing ? 'disabled' : ''}}" id="addFill" bindtap="onAddFill" hover-class="pressed">
+              <view wx:if="{{add.filling}}" class="spinner blue"></view>
+              <image wx:else class="btn-ico" src="/assets/icons/sparkles-blue.png" mode="aspectFit" />
+              <text>{{add.filling ? '填写中' : '帮我填'}}</text>
+            </view>
+          </view>
+          <view class="photo-row">
+            <view class="small-btn {{add.filling || add.recognizing ? 'disabled' : ''}}" id="addCamera" data-source="camera" bindtap="onAddPhoto" hover-class="pressed">
+              <image class="btn-ico" src="/assets/icons/camera-blue.png" mode="aspectFit" />
+              <text>拍照识别</text>
+            </view>
+            <view class="small-btn {{add.filling || add.recognizing ? 'disabled' : ''}}" id="addAlbum" data-source="album" bindtap="onAddPhoto" hover-class="pressed">
+              <image class="btn-ico" src="/assets/icons/image-blue.png" mode="aspectFit" />
+              <text>从相册</text>
+            </view>
+            <text wx:if="{{add.recognizing}}" class="recognizing">识别中…</text>
+          </view>
+          <view wx:if="{{add.note}}" class="ai-note">
+            <image class="note-ico" src="/assets/icons/sparkles-blue.png" mode="aspectFit" />
+            <text>{{add.note}}</text>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="field-label">存放位置</text>
+          <view class="segmented">
+            <view wx:for="{{locs}}" wx:key="*this" class="seg {{add.location === item ? 'on' : ''}}" data-loc="{{item}}" bindtap="onAddLocationTap">{{item}}</view>
+          </view>
+          <view wx:if="{{add.storageOptions.length}}" class="storage-options">
+            <view wx:for="{{add.storageOptions}}" wx:key="location" class="storage-option {{add.location === item.location ? 'on' : ''}}" data-loc="{{item.location}}" bindtap="onAddLocationTap" hover-class="pressed">
+              <view class="loc-pill {{item.locationClass}}"><text>{{item.locationEmoji}} {{item.location}}</text></view>
+              <text class="sto-scenario">{{item.scenario}}</text>
+              <text wx:if="{{item.recommended}}" class="sto-rec">推荐</text>
+              <image wx:if="{{add.location === item.location}}" class="sto-check" src="/assets/icons/check-blue.png" mode="aspectFit" />
+            </view>
+          </view>
+          <text wx:else class="fineprint">点「帮我填」或拍照识别，会给出不同存放场景。</text>
+        </view>
+
+        <view class="field">
+          <view class="field-head">
+            <text class="field-label inline-label">分类</text>
+            <view class="link-btn" id="addManage" bindtap="onAddManagerToggle" hover-class="pressed">{{add.managerOpen ? '收起管理' : '管理'}}</view>
+          </view>
+          <view class="chips">
+            <view wx:for="{{add.categories}}" wx:key="name" class="chip {{add.category === item.name ? 'on' : ''}}" data-cat="{{item.name}}" bindtap="onAddCategoryTap" hover-class="pressed">{{item.emoji}} {{item.name}}</view>
+          </view>
+          <view wx:if="{{add.managerOpen}}" class="cat-manager">
+            <view class="cat-list">
+              <view wx:for="{{add.managerCategories}}" wx:key="name" class="cat-row">
+                <text class="cat-row-emoji">{{item.emoji}}</text>
+                <text class="cat-row-name">{{item.name}}</text>
+                <text class="cat-row-count">{{item.count}} 样</text>
+                <text class="cat-del" data-cat="{{item.name}}" bindtap="onAddCategoryDelete">删除</text>
+              </view>
+            </view>
+            <view class="emoji-grid">
+              <view wx:for="{{catEmojis}}" wx:key="*this" class="emoji-btn {{add.managerEmoji === item ? 'on' : ''}}" data-emoji="{{item}}" bindtap="onAddEmojiTap">{{item}}</view>
+            </view>
+            <view class="input-row">
+              <input class="input small-input" id="addManagerName" placeholder="新分类名称" maxlength="8" value="{{add.managerName}}" bindinput="onAddManagerNameInput" />
+              <view class="ai-btn small-ai" id="addCategoryAdd" bindtap="onAddCategoryAdd" hover-class="pressed">添加</view>
+            </view>
+            <text class="fineprint">删除分类后，该分类下的食材会归到「其他」或第一个分类。</text>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="field-label">数量</text>
+          <view class="qty-row">
+            <view class="stepper">
+              <view class="step-btn" data-step="-1" bindtap="onAddQtyStep">−</view>
+              <text class="qty-val">{{add.qty}}</text>
+              <view class="step-btn" data-step="1" bindtap="onAddQtyStep">+</view>
+            </view>
+            <picker class="unit-picker" mode="selector" range="{{units}}" value="{{add.unitIndex}}" bindchange="onAddUnitChange">
+              <view class="input picker-value"><text>{{add.unit}}</text><text class="chev">⌄</text></view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="field-label">{{add.type === 'food' ? '购入日期' : '购买日期'}}</text>
+          <picker mode="date" value="{{add.date}}" bindchange="onAddDateChange">
+            <view class="input picker-value"><text>{{add.date}}</text><text class="chev">⌄</text></view>
+          </picker>
+        </view>
+      </block>
+      <view class="sheet-end"></view>
+    </scroll-view>
+  </view>
+  </block>
+  <block wx:if="{{sheet === 'edit'}}">
+  <view class="sheet">
+    <view class="sheet-head">
+      <view class="sheet-cancel" bindtap="closeSheet" data-sheet="edit">取消</view>
+      <text class="sheet-title">{{edit.title}}</text>
+      <view class="sheet-done" id="editSave" bindtap="onEditSave">保存</view>
+    </view>
+    <scroll-view class="sheet-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <block wx:if="{{edit.isCondiment}}">
+        <view class="field" style="margin-top: 12rpx;">
+          <text class="field-label">名称</text>
+          <input class="input" id="editName" value="{{edit.name}}" maxlength="20" bindinput="onEditCondimentNameInput" />
+        </view>
+        <text class="fineprint">调料只记录名称，不做数量和日期管理。</text>
+        <view class="danger-btn" bindtap="onEditDelete">删除这瓶调料</view>
+      </block>
+      <block wx:else>
+        <view class="edit-top">
+          <view class="edit-avatar" style="background: {{edit.avatarBg}};"><text>{{edit.emoji}}</text></view>
+          <view class="edit-info">
+            <text class="edit-name">{{edit.name}}</text>
+            <text class="edit-meta">{{edit.meta}}</text>
+          </view>
+        </view>
+        <view wx:if="{{edit.priority}}" class="tile verdict">
+          <view class="verdict-head">
+            <text class="field-label inline-label">AI 判断</text>
+            <text class="level-pill lvl-{{edit.levelClass}}">{{edit.priority.level}}</text>
+          </view>
+          <text class="verdict-reason">{{edit.priority.reason}}</text>
+          <text wx:if="{{edit.priority.action}}" class="verdict-action">建议：{{edit.priority.action}}</text>
+          <text class="verdict-source">{{edit.priority.sourceLabel}} · 修改位置或日期后会重新判断</text>
+        </view>
+        <view class="field">
+          <text class="field-label">存放位置</text>
+          <view class="segmented">
+            <view wx:for="{{locs}}" wx:key="*this" class="seg {{edit.location === item ? 'on' : ''}}" data-loc="{{item}}" bindtap="onEditLocationTap">{{item}}</view>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">开始存放时间</text>
+          <picker mode="date" value="{{edit.date}}" bindchange="onEditDateChange">
+            <view class="input picker-value"><text>{{edit.date}}</text><text class="chev">⌄</text></view>
+          </picker>
+        </view>
+        <text class="fineprint">{{edit.daysHint}}</text>
+        <view class="danger-btn" id="editDelete" bindtap="onEditDelete">删除这项</view>
+      </block>
+      <view class="sheet-end"></view>
+    </scroll-view>
+  </view>
+  </block>
+  <block wx:if="{{sheet === 'sort'}}">
+  <view class="sheet">
+    <view class="sheet-head">
+      <view class="sheet-cancel" bindtap="closeSheet" data-sheet="sort">取消</view>
+      <text class="sheet-title">排序</text>
+      <view class="sheet-done" id="sortDone" bindtap="onSortDone">完成</view>
+    </view>
+    <scroll-view class="sheet-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <text class="section-label">排序方式</text>
+      <view class="option-list">
+        <view wx:for="{{sort.options}}" wx:key="key" class="option {{sort.key === item.key ? 'on' : ''}}" data-key="{{item.key}}" bindtap="onSortKeyTap" hover-class="pressed">
+          <view class="opt-main">
+            <text>{{item.label}}</text>
+            <text wx:if="{{item.sub}}" class="opt-sub">{{item.sub}}</text>
+          </view>
+          <image wx:if="{{sort.key === item.key}}" class="opt-check" src="/assets/icons/check-blue.png" mode="aspectFit" />
+        </view>
+      </view>
+      <text class="section-label">顺序</text>
+      <view class="segmented">
+        <view class="seg {{sort.dir === 'asc' ? 'on' : ''}}" data-dir="asc" bindtap="onSortDirTap">顺序</view>
+        <view class="seg {{sort.dir === 'desc' ? 'on' : ''}}" data-dir="desc" bindtap="onSortDirTap">倒序</view>
+      </view>
+      <text class="fineprint" style="margin-top: 26rpx;">「顺序」＝由少到多 / 由急到缓；「倒序」相反。</text>
+      <view class="sheet-end"></view>
+    </scroll-view>
+  </view>
+  </block>
+  <block wx:if="{{sheet === 'settings'}}">
+  <view class="sheet">
+    <view class="sheet-head">
+      <view class="sheet-cancel" bindtap="closeSheet" data-sheet="settings">取消</view>
+      <text class="sheet-title">设置</text>
+      <view class="sheet-done" id="settingsSave" bindtap="onSettingsSave">保存</view>
+    </view>
+    <scroll-view class="sheet-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <text class="fineprint top-note">配置一个 OpenAI 兼容接口，用于「帮我填」「拍照识别」与「帮我做菜」。Key 只保存在本机小程序存储里。</text>
+      <view class="field">
+        <text class="field-label">服务商</text>
+        <view class="segmented">
+          <view wx:for="{{settingsProviders}}" wx:key="key" class="seg {{settings.provider === item.key ? 'on' : ''}}" data-provider="{{item.key}}" bindtap="onSettingsProviderTap">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">接口地址（OpenAI 兼容 Base URL）</text>
+        <input class="input" id="settingsBase" value="{{settings.baseUrl}}" placeholder="https://api.deepseek.com/v1" bindinput="onSettingsBaseInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">模型名称</text>
+        <input class="input" id="settingsModel" value="{{settings.model}}" placeholder="deepseek-chat" bindinput="onSettingsModelInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">API Key</text>
+        <view class="input-row">
+          <input class="input" id="settingsKey" password="{{!settings.showKey}}" value="{{settings.apiKey}}" placeholder="sk-…" bindinput="onSettingsKeyInput" />
+          <view class="ai-btn small-key" bindtap="onSettingsToggleKey" hover-class="pressed">{{settings.showKey ? '隐藏' : '显示'}}</view>
+        </view>
+      </view>
+      <text class="fineprint">拍照识别需要模型支持图片输入（如 OpenAI gpt-4o-mini）；DeepSeek 文本模型不支持。</text>
+      <text class="fineprint">正式版需在微信后台配置 request 合法域名；开发者工具可勾选「不校验合法域名」。</text>
+      <view class="test-btn {{settings.testing ? 'disabled' : ''}}" id="settingsTest" bindtap="onSettingsTest" hover-class="pressed">
+        <view wx:if="{{settings.testing}}" class="spinner"></view>
+        <text>{{settings.testing ? '测试中…' : '测试连接'}}</text>
+      </view>
+      <text wx:if="{{settings.status}}" class="conn-status {{settings.statusOk ? 'ok' : 'err'}}">{{settings.status}}</text>
+      <view class="settings-foot">
+        <text class="link-btn" bindtap="onSettingsReset">恢复示例数据</text>
+        <text class="version-text">冰箱里剩啥？ v0.2 · 数据保存在本机小程序</text>
+      </view>
+      <view class="sheet-end"></view>
+    </scroll-view>
+  </view>
+  </block>
+  <block wx:if="{{sheet === 'priority'}}">
+  <view class="sheet">
+    <view class="sheet-head">
+      <view class="sheet-cancel" bindtap="closeSheet" data-sheet="priority">关闭</view>
+      <text class="sheet-title">食材优先级</text>
+      <view class="sheet-placeholder"></view>
+    </view>
+    <scroll-view class="sheet-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <block wx:if="{{priority.loading}}">
+        <view class="loading-box">
+          <view class="spinner big"></view>
+          <text class="loading-title">正在判断先后顺序…</text>
+          <text class="loading-sub">正在请求大模型 / 演示模式按保鲜期估算</text>
+        </view>
+        <view class="skeleton"></view>
+        <view class="skeleton"></view>
+      </block>
+      <block wx:elif="{{priority.error}}">
+        <view class="error-box">
+          <text class="error-title">评估没完成</text>
+          <text class="error-msg">{{priority.error}}</text>
+          <text wx:if="{{priority.raw}}" class="error-raw">{{priority.raw}}</text>
+          <view class="sheet-actions">
+            <view class="secondary-btn" bindtap="onPriorityAgain">重试</view>
+            <view class="primary-btn" bindtap="openSettingsFromSheet" data-sheet="priority">打开设置</view>
+          </view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="result-top">
+          <text class="result-badge {{priority.source === 'mock' ? 'mock' : ''}}">{{priority.sourceLabel}}</text>
+          <text class="result-count">{{priority.items.length}} 样</text>
+        </view>
+        <view class="prio-summary">
+          <text class="prio-sum-ico">🔥</text>
+          <view class="prio-sum-text">
+            <text class="prio-sum-title">{{priority.urgentTitle}}</text>
+            <text class="prio-sum-sub">{{priority.urgentSub}}</text>
+          </view>
+        </view>
+        <view class="sync-note">
+          <image class="sync-ico" src="/assets/icons/check-blue.png" mode="aspectFit" />
+          <text>已同步到 {{priority.synced}} 样食材 · 排序里可选「按优先程度」</text>
+        </view>
+        <view class="prio-list">
+          <view wx:for="{{priority.items}}" wx:key="id" class="prio-item">
+            <view class="prio-top">
+              <text class="prio-rank">{{index + 1}}</text>
+              <view class="cat" style="background:{{item.categoryBg}};"><text>{{item.categoryEmoji}}</text></view>
+              <text class="prio-name">{{item.name}}</text>
+              <text class="level-pill lvl-{{item.levelClass}}">{{item.level}}</text>
+            </view>
+            <text class="prio-reason">{{item.reason}}</text>
+            <text wx:if="{{item.action}}" class="prio-action">{{item.action}}</text>
+          </view>
+        </view>
+        <view class="basis">
+          <text class="basis-title">判断依据</text>
+          <text class="basis-li">• 存放位置：冷冻最耐久，常温最短</text>
+          <text class="basis-li">• 食材分类：海鲜、剩菜、绿叶菜保鲜期短</text>
+          <text class="basis-li">• 已放天数：越接近该类的保鲜期越紧急</text>
+          <text class="basis-li">• 等级：紧急 / 尽快 / 留意 / 正常 / 可缓</text>
+          <text class="basis-li">• {{priority.source === 'mock' ? '演示模式只按以上规则估算；接入大模型后会结合食材名称修正' : '大模型已结合食材名称与常识做修正'}}</text>
+        </view>
+        <text wx:if="{{priority.source === 'mock'}}" class="fineprint">未配置 API Key，当前为本地估算。</text>
+      </block>
+      <view class="sheet-end"></view>
+    </scroll-view>
+    <view wx:if="{{!priority.loading && !priority.error}}" class="sheet-foot">
+      <view class="secondary-btn" id="priorityAgain" bindtap="onPriorityAgain">重新评估</view>
+      <view class="primary-btn" id="priorityDone" bindtap="closeSheet" data-sheet="priority">完成</view>
+    </view>
+  </view>
+  </block>
+  <block wx:if="{{sheet === 'cook'}}">
+  <view class="sheet">
+    <view class="sheet-head">
+      <view class="sheet-cancel" bindtap="closeSheet" data-sheet="cook">{{cook.cancelLabel}}</view>
+      <text class="sheet-title">{{cook.title}}</text>
+      <view class="sheet-placeholder"></view>
+    </view>
+    <scroll-view class="sheet-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <block wx:if="{{cook.stage === 'select'}}">
+        <view class="picked-box">
+          <view class="picked-head">
+            <text>已选 {{cook.selectedCount}} 项</text>
+            <view class="picked-links">
+              <text class="link" bindtap="onCookSelectAll">全选</text>
+              <text class="link" bindtap="onCookClear">清空</text>
+            </view>
+          </view>
+          <view class="chips">
+            <view wx:if="{{!cook.selected.length}}" class="picked-empty">还没有选食材</view>
+            <view wx:for="{{cook.selected}}" wx:key="id" class="chip on picked" data-id="{{item.id}}" bindtap="onCookRemoveChip">{{item.name}} ×</view>
+          </view>
+        </view>
+        <view class="tile">
+          <view class="switch-row">
+            <view class="switch-text">
+              <text class="switch-title">参考现有调料</text>
+              <text class="switch-sub">{{cook.condimentsPreview}}</text>
+            </view>
+            <switch checked="{{cook.useCondiments}}" bindchange="onCookCondimentsChange" color="#34C759" />
+          </view>
+          <view class="switch-row">
+            <view class="switch-text">
+              <text class="switch-title">可以添加现在没有的食材</text>
+              <text class="switch-sub">允许推荐需要额外采购的配料</text>
+            </view>
+            <switch checked="{{cook.allowExtra}}" bindchange="onCookExtraChange" color="#34C759" />
+          </view>
+        </view>
+        <text class="fineprint">{{cook.aiHint}}</text>
+        <view class="primary-btn {{cook.selectedCount === 0 ? 'disabled' : ''}}" id="cookGenerate" bindtap="onCookGenerate" hover-class="pressed">
+          <image class="btn-ico white" src="/assets/icons/sparkles-white.png" mode="aspectFit" />
+          <text>生成菜谱</text>
+        </view>
+        <view class="sheet-end"></view>
+      </block>
+      <block wx:elif="{{cook.stage === 'loading'}}">
+        <view class="loading-box">
+          <view class="spinner big"></view>
+          <text class="loading-title">正在搭配菜谱…</text>
+          <text class="loading-sub">正在请求大模型 / 演示模式：本地菜谱引擎</text>
+        </view>
+        <view class="skeleton"></view>
+        <view class="skeleton"></view>
+        <view class="sheet-end"></view>
+      </block>
+      <block wx:elif="{{cook.stage === 'error'}}">
+        <view class="error-box">
+          <text class="error-title">菜谱没生成出来</text>
+          <text class="error-msg">{{cook.error}}</text>
+          <text wx:if="{{cook.raw}}" class="error-raw">{{cook.raw}}</text>
+          <view class="sheet-actions">
+            <view class="secondary-btn" bindtap="onCookGenerate">重试</view>
+            <view class="primary-btn" bindtap="openSettingsFromSheet" data-sheet="cook">打开设置</view>
+          </view>
+        </view>
+        <view class="sheet-end"></view>
+      </block>
+      <block wx:elif="{{cook.stage === 'result'}}">
+        <view class="result-top">
+          <text class="result-badge {{cook.source === 'mock' ? 'mock' : ''}}">{{cook.sourceLabel}}</text>
+          <text class="result-count">{{cook.dishes.length}} 道菜</text>
+        </view>
+        <view wx:for="{{cook.dishes}}" wx:key="name" class="dish">
+          <view class="dish-top">
+            <view class="dish-idx"><text>{{index + 1}}</text></view>
+            <view class="dish-heading">
+              <text class="dish-name">{{item.name}}</text>
+              <text class="dish-summary">{{item.summary}}</text>
+            </view>
+          </view>
+          <view wx:if="{{item.time || item.difficulty}}" class="dish-meta">
+            <text wx:if="{{item.time}}" class="meta-chip">⏱ {{item.time}}</text>
+            <text wx:if="{{item.difficulty}}" class="meta-chip">{{item.difficulty}}</text>
+          </view>
+          <view wx:if="{{item.uses.length}}" class="dish-sec">
+            <text class="dish-label">用这些</text>
+            <view class="pill-row">
+              <text wx:for="{{item.uses}}" wx:for-item="u" wx:key="*this" class="pill green">{{u}}</text>
+            </view>
+          </view>
+          <view wx:if="{{item.extras.length}}" class="dish-sec">
+            <text class="dish-label">要补买</text>
+            <view class="pill-row">
+              <text wx:for="{{item.extras}}" wx:for-item="u" wx:key="*this" class="pill orange">{{u}}</text>
+            </view>
+          </view>
+          <view wx:if="{{item.condiments.length}}" class="dish-sec">
+            <text class="dish-label">调味</text>
+            <view class="pill-row">
+              <text wx:for="{{item.condiments}}" wx:for-item="u" wx:key="*this" class="pill">{{u}}</text>
+            </view>
+          </view>
+          <view class="steps">
+            <view wx:for="{{item.steps}}" wx:for-item="s" wx:for-index="si" wx:key="*this" class="step">
+              <text class="step-num">{{si + 1}}.</text>
+              <text class="step-text">{{s}}</text>
+            </view>
+          </view>
+          <text wx:if="{{item.tip}}" class="tip">💡 {{item.tip}}</text>
+        </view>
+        <text wx:if="{{cook.source === 'mock'}}" class="fineprint">未配置 API Key，以上菜谱由本地规则生成；到设置里填入 Key 即可获得大模型方案。</text>
+        <view class="sheet-end"></view>
+      </block>
+    </scroll-view>
+    <view wx:if="{{cook.stage === 'result'}}" class="sheet-foot">
+      <view class="secondary-btn" id="cookAgain" bindtap="onCookAgain">换一批</view>
+      <view class="primary-btn" bindtap="closeSheet" data-sheet="cook">完成</view>
+    </view>
+  </view>
+  </block>
+</page-container>
+

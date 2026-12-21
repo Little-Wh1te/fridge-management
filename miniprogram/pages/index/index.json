@@ -1,0 +1,5 @@
+{
+  "usingComponents": {
+    "food-row": "/components/food-row/food-row"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "fridge-management",
+  "version": "0.2.0",
+  "private": true,
+  "description": "冰箱里剩啥？ 微信小程序版 — 本地优先的冰箱食材与即食库存助手",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Little-Wh1te/fridge-management.git"
+  },
+  "homepage": "https://github.com/Little-Wh1te/fridge-management#readme",
+  "bugs": {
+    "url": "https://github.com/Little-Wh1te/fridge-management/issues"
+  },
+  "keywords": [
+    "wechat-miniprogram",
+    "miniprogram",
+    "fridge",
+    "food-tracker",
+    "openai-compatible"
+  ]
+}

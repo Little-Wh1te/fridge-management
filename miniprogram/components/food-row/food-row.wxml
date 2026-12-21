@@ -1,0 +1,31 @@
+<view class="swipe" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
+  <view class="actions" style="width: {{actionWidth}}px;">
+    <view class="action eaten" data-act="eaten" catchtap="onAction">
+      <image class="action-ico" src="/assets/icons/check-white.png" mode="aspectFit" />
+      <text>吃掉了</text>
+    </view>
+    <view class="action tossed" data-act="tossed" catchtap="onAction">
+      <image class="action-ico" src="/assets/icons/trash-white.png" mode="aspectFit" />
+      <text>丢掉了</text>
+    </view>
+  </view>
+  <view class="front {{item.selected ? 'selected' : ''}} {{dragging ? 'dragging' : ''}}" style="transform: translateX({{offset}}px);" bindtap="onTap" hover-class="front-hover" hover-stay-time="80">
+    <view class="check-hit" catchtap="onToggle">
+      <view class="check {{item.selected ? 'on' : ''}}">
+        <image wx:if="{{item.selected}}" class="check-ico" src="/assets/icons/check-white.png" mode="aspectFit" />
+      </view>
+    </view>
+    <view class="cat" style="background: {{item.categoryBg}};">
+      <text>{{item.categoryEmoji}}</text>
+    </view>
+    <text class="name">{{item.name}}</text>
+    <text class="qty">{{item.qtyText}}</text>
+    <view class="loc {{item.locationClass}}">
+      <text class="loc-emoji">{{item.locationEmoji}}</text>
+      <text>{{item.location}}</text>
+    </view>
+    <view class="badge lvl-{{item.levelClass}}">
+      <text>{{item.daysText}}</text>
+    </view>
+  </view>
+</view>

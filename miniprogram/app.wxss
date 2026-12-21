@@ -1,0 +1,35 @@
+page {
+  height: 100%;
+  background: #F2F2F7;
+  color: #000;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  --bg: #F2F2F7;
+  --card: #FFFFFF;
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-strong: rgba(118, 118, 128, 0.18);
+  --text: #000000;
+  --text-2: rgba(60, 60, 67, 0.62);
+  --text-3: rgba(60, 60, 67, 0.32);
+  --sep: rgba(60, 60, 67, 0.14);
+  --blue: #007AFF;
+  --blue-soft: rgba(0, 122, 255, 0.11);
+  --green: #34C759;
+  --red: #FF3B30;
+  --orange: #FF9500;
+  --row-selected: #EAF3FF;
+  --row-active: #F0F0F5;
+  --loc-cold: #0A6CFF; --loc-cold-bg: rgba(10, 108, 255, 0.12);
+  --loc-frozen: #0E8FA8; --loc-frozen-bg: rgba(14, 143, 168, 0.15);
+  --loc-room: #B26A00; --loc-room-bg: rgba(255, 149, 0, 0.17);
+  --lvl-urgent: #C9271E; --lvl-urgent-bg: rgba(255, 59, 48, 0.15);
+  --lvl-soon: #B26A00; --lvl-soon-bg: rgba(255, 149, 0, 0.17);
+  --lvl-watch: #8A6A00; --lvl-watch-bg: rgba(255, 204, 0, 0.22);
+  --lvl-normal: #0E7490; --lvl-normal-bg: rgba(14, 116, 144, 0.15);
+  --lvl-calm: #1B8C3E; --lvl-calm-bg: rgba(52, 199, 89, 0.15);
+  --shadow-card: 0 0 0 .5px rgba(0, 0, 0, 0.04);
+}
+view, scroll-view, text, input, picker, image, switch { box-sizing: border-box; }
+.ico { display: block; width: 40rpx; height: 40rpx; flex: none; }
+.pressed { opacity: 0.62; }
+.hidden { display: none !important; }
